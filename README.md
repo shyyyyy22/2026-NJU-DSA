@@ -19,7 +19,7 @@ If you want to use all ds and algo:
 #include "DataStructure.h"
 ```
 
-## The DataStuuctures supported now (2026-10-23):
+## The DataStuuctures supported now (2026-12-6):
 
 1. SeqList
 2. SinglyLinkedList
@@ -50,6 +50,7 @@ If you want to use all ds and algo:
 27. LinkedDict
 28. HashTable
 29. ChainedHash
+30. BST
  
 ## The Algorithms supported now (2026-10-10):
 - String

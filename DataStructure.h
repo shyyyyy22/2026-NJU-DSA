@@ -1002,6 +1002,47 @@ public:
 
     ChainedHash<K, E> &operator=(const ChainedHash<K, E> &R);
 };
+template <typename K, typename E>
+class BST
+{
+private:
+    typedef struct BSTNode
+    {
+        K key;
+        E attr;
+        BSTNode *left, *right;
+        BSTNode(const K &k, const E &e) : key(k), attr(e), left(nullptr), right(nullptr) {};
+    } BSTNode;
+    BSTNode *root;
+    int n;
+    BSTNode *copy(BSTNode *p);
+    void destroy(BSTNode *&p);
+    bool getAttr(BSTNode *p, const K &k, E &e) const;
+    bool insert(BSTNode *&p, const K &k, const E &e);
+    bool remove(BSTNode *&p, const K &k, E &e);
+    int height(BSTNode *p) const;
+    void inOrder(BSTNode *p) const;
+    void printTree(BSTNode *p, int depth) const;
+
+public:
+    BST();
+    BST(const BST<K, E> &R);
+    ~BST();
+    BST<K, E> &operator=(const BST<K, E> &R);
+
+    bool Insert(const K &k, const E &e);
+    bool Remove(const K &k, E &e);
+    bool getAttr(const K &k, E &e) const;
+
+    bool IsEmpty() const;
+    int Length() const;
+    int Height() const;
+    bool Min(K &k, E &e) const;
+    bool Max(K &k, E &e) const;
+    void InOrder() const;
+    void print() const;
+    void makeEmpty();
+};
 
 #ifdef DS_IMPLEMENTATION
 #define DS_SEQLIST_IMPLEMENTATION
@@ -1033,6 +1074,7 @@ public:
 #define DS_LINKEDDICT_IMPLEMENTATION
 #define DS_HASHTABLE_IMPLEMENTATION
 #define DS_CHAINEDHASH_IMPLEMENTATION
+#define DS_BST_IMPLEMENTATION
 #endif
 
 #ifdef DS_BINARYTREE_IMPLEMENTATION
@@ -6907,6 +6949,289 @@ ChainedHash<K, E> &ChainedHash<K, E>::operator=(const ChainedHash<K, E> &R)
         }
     }
     return *this;
+}
+#endif
+#ifdef DS_BST_IMPLEMENTATION
+template <typename K, typename E>
+typename BST<K, E>::BSTNode *BST<K, E>::copy(BSTNode *p)
+{
+    if (p == nullptr)
+    {
+        return nullptr;
+    }
+    BSTNode *node = new (std::nothrow) BSTNode(p->key, p->attr);
+    if (node == nullptr)
+    {
+        std::cerr << "malloc memory failed for BST.node" << std::endl;
+        exit(1);
+    }
+
+    node->left = copy(p->left);
+    node->right = copy(p->right);
+    return node;
+}
+template <typename K, typename E>
+void BST<K, E>::destroy(BSTNode *&p)
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    destroy(p->left);
+    destroy(p->right);
+    delete p;
+    p = nullptr;
+    return;
+}
+template <typename K, typename E>
+bool BST<K, E>::getAttr(BSTNode *p, const K &k, E &e) const
+{
+    BSTNode *q = p;
+    while (q != nullptr)
+    {
+        if (q->key < k)
+        {
+            q = q->right;
+        }
+        else if (q->key > k)
+        {
+            q = q->left;
+        }
+        else
+        {
+            break;
+        }
+    }
+    if (q == nullptr)
+    {
+        return false;
+    }
+    e = q->attr;
+    return true;
+}
+template <typename K, typename E>
+bool BST<K, E>::insert(BSTNode *&p, const K &k, const E &e)
+{
+    if (p == nullptr)
+    {
+        p = new (std::nothrow) BSTNode(k, e);
+        if (p == nullptr)
+        {
+            std::cerr << "malloc memory failed for BST.p" << std::endl;
+            exit(1);
+        }
+        return true;
+    }
+    if (p->key > k)
+    {
+        return insert(p->left, k, e);
+    }
+    else if (p->key < k)
+    {
+        return insert(p->right, k, e);
+    }
+    else
+    {
+        return false;
+    }
+}
+template <typename K, typename E>
+bool BST<K, E>::remove(BSTNode *&p, const K &k, E &e)
+{
+    if (p == nullptr)
+    {
+        return false;
+    }
+
+    if (p->key > k)
+    {
+        return remove(p->left, k, e);
+    }
+    else if (p->key < k)
+    {
+        return remove(p->right, k, e);
+    }
+    else
+    {
+        BSTNode *del = p;
+        if (p->left == nullptr)
+        {
+            e = p->attr;
+            p = p->right;
+            delete del;
+        }
+        else if (p->right == nullptr)
+        {
+            e = p->attr;
+            p = p->left;
+            delete del;
+        }
+        else
+        {
+            BSTNode *q = p->right;
+            while (q->left != nullptr)
+            {
+                q = q->left;
+            }
+            K nextKey = q->key;
+            E nextAttr = q->attr;
+            e = p->attr;
+            p->key = nextKey;
+            p->attr = nextAttr;
+            E dummy;
+            return remove(p->right, nextKey, dummy);
+        }
+        return true;
+    }
+}
+template <typename K, typename E>
+void BST<K, E>::inOrder(BSTNode *p) const
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    inOrder(p->left);
+    std::cout << p->key << " ";
+    inOrder(p->right);
+}
+template <typename K, typename E>
+void BST<K, E>::printTree(BSTNode *p, int depth) const
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    printTree(p->right, depth + 1);
+    for (int i = 0; i < depth; ++i)
+    {
+        std::cout << "    ";
+    }
+    std::cout << p->key << std::endl;
+    printTree(p->left, depth + 1);
+}
+template <typename K, typename E>
+int BST<K, E>::height(BSTNode *p) const
+{
+    if (p == nullptr)
+    {
+        return 0;
+    }
+    int l = height(p->left);
+    int r = height(p->right);
+    return l > r ? l + 1 : r + 1;
+}
+template <typename K, typename E>
+BST<K, E>::BST()
+{
+    root = nullptr;
+    n = 0;
+}
+template <typename K, typename E>
+BST<K, E>::BST(const BST<K, E> &R)
+{
+    root = copy(R.root);
+    n = R.n;
+}
+template <typename K, typename E>
+BST<K, E>::~BST()
+{
+    destroy(root);
+}
+template <typename K, typename E>
+BST<K, E> &BST<K, E>::operator=(const BST<K, E> &R)
+{
+    if (this == &R)
+    {
+        return *this;
+    }
+    destroy(root);
+    root = copy(R.root);
+    n = R.n;
+    return *this;
+}
+template <typename K, typename E>
+bool BST<K, E>::Insert(const K &k, const E &e)
+{
+    bool result = insert(root, k, e);
+    n += result ? 1 : 0;
+    return result;
+}
+template <typename K, typename E>
+bool BST<K, E>::Remove(const K &k, E &e)
+{
+    bool result = remove(root, k, e);
+    n -= result ? 1 : 0;
+    return result;
+}
+template <typename K, typename E>
+bool BST<K, E>::getAttr(const K &k, E &e) const
+{
+    return getAttr(root, k, e);
+}
+template <typename K, typename E>
+bool BST<K, E>::IsEmpty() const
+{
+    return root == nullptr;
+}
+template <typename K, typename E>
+int BST<K, E>::Length() const
+{
+    return n;
+}
+template <typename K, typename E>
+int BST<K, E>::Height() const
+{
+    return height(root);
+}
+template <typename K, typename E>
+bool BST<K, E>::Min(K &k, E &e) const
+{
+    if (IsEmpty())
+    {
+        return false;
+    }
+    BSTNode *p = root;
+    while (p->left != nullptr)
+    {
+        p = p->left;
+    }
+    k = p->key;
+    e = p->attr;
+    return true;
+}
+template <typename K, typename E>
+bool BST<K, E>::Max(K &k, E &e) const
+{
+    if (IsEmpty())
+    {
+        return false;
+    }
+    BSTNode *p = root;
+    while (p->right != nullptr)
+    {
+        p = p->right;
+    }
+    k = p->key;
+    e = p->attr;
+    return true;
+}
+template <typename K, typename E>
+void BST<K, E>::InOrder() const
+{
+    inOrder(root);
+}
+template <typename K, typename E>
+void BST<K, E>::print() const
+{
+    printTree(root, 0);
+}
+template <typename K, typename E>
+void BST<K, E>::makeEmpty()
+{
+    destroy(root);
+    root = nullptr;
+    n = 0;
 }
 #endif
 #endif // DATASTRUCTURE
