@@ -1043,7 +1043,54 @@ public:
     void print() const;
     void makeEmpty();
 };
+template <typename K, typename E>
+class AVLTree
+{
+private:
+    typedef struct AVLNode
+    {
+        K key;
+        E attr;
+        int bf;
+        AVLNode *left, *right;
+        AVLNode(const K &k, const E &e, int b) : key(k), attr(e), bf(b), left(nullptr), right(nullptr) {};
+    } AVLNode;
+    AVLNode *root;
+    int n;
 
+    void RotateL(AVLNode *&ptr);
+    void RotateR(AVLNode *&ptr);
+    void RotateLR(AVLNode *&ptr);
+    void RotateRL(AVLNode *&ptr);
+    bool insert(AVLNode *&p, const K &k, const E &e, bool &taller);
+    bool remove(AVLNode *&p, const K &k, E &e, bool &shorter);
+    int height(const AVLNode *p) const;
+    bool check(const AVLNode *p) const;
+    AVLNode *copy(const AVLNode *p) const;
+    void destroy(AVLNode *&p);
+    bool getAttr(AVLNode *p, const K &k, E &e) const;
+    void inOrder(AVLNode *p) const;
+    void printTree(AVLNode *p, int depth) const;
+
+public:
+    AVLTree();
+    AVLTree(const AVLTree<K, E> &R);
+    ~AVLTree();
+    AVLTree<K, E> &operator=(const AVLTree<K, E> &R);
+
+    bool Insert(const K &k, const E &e);
+    bool Remove(const K &k, E &e);
+    bool getAttr(const K &k, E &e) const;
+    bool IsEmpty() const;
+    int Length() const;
+    int Height() const;
+    bool CheckAVL() const;
+    bool Min(K &k, E &e) const;
+    bool Max(K &k, E &e) const;
+    void InOrder() const;
+    void print() const;
+    void makeEmpty();
+};
 #ifdef DS_IMPLEMENTATION
 #define DS_SEQLIST_IMPLEMENTATION
 #define DS_SINGLYLINKEDLIST_IMPLEMENTATION
@@ -1075,6 +1122,7 @@ public:
 #define DS_HASHTABLE_IMPLEMENTATION
 #define DS_CHAINEDHASH_IMPLEMENTATION
 #define DS_BST_IMPLEMENTATION
+#define DS_AVLTREE_IMPLEMENTATION
 #endif
 
 #ifdef DS_BINARYTREE_IMPLEMENTATION
@@ -7228,6 +7276,551 @@ void BST<K, E>::print() const
 }
 template <typename K, typename E>
 void BST<K, E>::makeEmpty()
+{
+    destroy(root);
+    root = nullptr;
+    n = 0;
+}
+#endif
+#ifdef DS_AVLTREE_IMPLEMENTATION
+template <typename K, typename E>
+void AVLTree<K, E>::RotateL(AVLNode *&ptr)
+{
+    AVLNode *q = ptr->right;
+    ptr->right = q->left;
+    q->left = ptr;
+    ptr = q;
+    if (ptr->bf == 1)
+    {
+        ptr->bf = 0;
+        ptr->left->bf = 0;
+    }
+    else
+    {
+        ptr->bf = -1;
+        ptr->left->bf = 1;
+    }
+}
+template <typename K, typename E>
+void AVLTree<K, E>::RotateR(AVLNode *&ptr)
+{
+    AVLNode *q = ptr->left;
+    ptr->left = q->right;
+    q->right = ptr;
+    ptr = q;
+    if (ptr->bf == -1)
+    {
+        ptr->bf = 0;
+        ptr->right->bf = 0;
+    }
+    else
+    {
+        ptr->bf = 1;
+        ptr->right->bf = -1;
+    }
+}
+template <typename K, typename E>
+void AVLTree<K, E>::RotateLR(AVLNode *&ptr)
+{
+    AVLNode *B = ptr->left, *M = B->right;
+    B->right = M->left;
+    M->left = B;
+    ptr->left = M;
+    ptr->left = M->right;
+    M->right = ptr;
+    ptr = M;
+    switch (ptr->bf)
+    {
+    case 1:
+        B->bf = -1;
+        ptr->bf = 0;
+        ptr->right->bf = 0;
+        break;
+    case 0:
+        B->bf = 0;
+        ptr->bf = 0;
+        ptr->right->bf = 0;
+        break;
+    case -1:
+        B->bf = 0;
+        ptr->bf = 0;
+        ptr->right->bf = 1;
+        break;
+    }
+}
+template <typename K, typename E>
+void AVLTree<K, E>::RotateRL(AVLNode *&ptr)
+{
+    AVLNode *C = ptr->right, *D = C->left;
+    C->left = D->right;
+    D->right = C;
+    ptr->right = D;
+    ptr->right = D->left;
+    D->left = ptr;
+    ptr = D;
+    switch (ptr->bf)
+    {
+    case 1:
+        ptr->bf = 0;
+        C->bf = 0;
+        ptr->left->bf = -1;
+        break;
+    case 0:
+        ptr->bf = 0;
+        C->bf = 0;
+        ptr->left->bf = 0;
+        break;
+    case -1:
+        ptr->bf = 0;
+        C->bf = 1;
+        ptr->left->bf = 0;
+        break;
+    }
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::insert(AVLNode *&p, const K &k, const E &e, bool &taller)
+{
+    if (p == nullptr)
+    {
+        p = new (std::nothrow) AVLNode(k, e, 0);
+        if (p == nullptr)
+        {
+            std::cerr << "malloc memory failed for AVLTree.p" << std::endl;
+            exit(1);
+        }
+        taller = true;
+        return true;
+    }
+    bool result = false;
+    if (p->key < k)
+    {
+        result = insert(p->right, k, e, taller);
+        if (result && taller)
+        {
+            switch (p->bf)
+            {
+            case 0:
+                p->bf = 1;
+                taller = true;
+                break;
+            case -1:
+                p->bf = 0;
+                taller = false;
+                break;
+            case 1:
+                p->bf = 2;
+                if (p->right->bf == 0 || p->right->bf == 1)
+                {
+                    RotateL(p);
+                }
+                else
+                {
+                    RotateRL(p);
+                }
+                taller = false;
+                break;
+            }
+        }
+    }
+    else if (p->key > k)
+    {
+        result = insert(p->left, k, e, taller);
+        if (result && taller)
+        {
+            switch (p->bf)
+            {
+            case 0:
+                p->bf = -1;
+                taller = true;
+                break;
+            case 1:
+                p->bf = 0;
+                taller = false;
+                break;
+            case -1:
+                p->bf = -2;
+                if (p->left->bf == 0 || p->left->bf == -1)
+                {
+                    RotateR(p);
+                }
+                else
+                {
+                    RotateLR(p);
+                }
+                taller = false;
+                break;
+            }
+        }
+    }
+    else
+    {
+        return false;
+    }
+    return result;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::remove(AVLNode *&p, const K &k, E &e, bool &shorter)
+{
+    if (p == nullptr)
+    {
+        shorter = false;
+        return false;
+    }
+    if (p->key < k)
+    {
+        bool result = remove(p->right, k, e, shorter);
+        if (result && shorter)
+        {
+            switch (p->bf)
+            {
+            case 0:
+                p->bf = -1;
+                shorter = false;
+                break;
+            case 1:
+                p->bf = 0;
+                shorter = true;
+                break;
+            case -1:
+                p->bf = -2;
+                AVLNode *q = p->left;
+                switch (q->bf)
+                {
+                case 0:
+                    RotateR(p);
+                    shorter = false;
+                    break;
+                case -1:
+                    RotateR(p);
+                    shorter = true;
+                    break;
+                case 1:
+                    RotateLR(p);
+                    shorter = true;
+                    break;
+                }
+                break;
+            }
+        }
+        return result;
+    }
+    else if (p->key > k)
+    {
+        bool result = remove(p->left, k, e, shorter);
+        if (result && shorter)
+        {
+            switch (p->bf)
+            {
+            case 0:
+                p->bf = 1;
+                shorter = false;
+                break;
+            case 1:
+            {
+                p->bf = 2;
+                AVLNode *q = p->right;
+                switch (q->bf)
+                {
+                case 0:
+                    RotateL(p);
+                    shorter = false;
+                    break;
+                case 1:
+                    RotateL(p);
+                    shorter = true;
+                    break;
+                case -1:
+                    RotateRL(p);
+                    shorter = true;
+                    break;
+                }
+                break;
+            }
+            case -1:
+                p->bf = 0;
+                shorter = true;
+                break;
+            }
+        }
+        return result;
+    }
+    e = p->attr;
+    if (p->left == nullptr || p->right == nullptr)
+    {
+        AVLNode *del = p;
+        p = p->left ? p->left : p->right;
+        delete del;
+        shorter = true;
+        return true;
+    }
+
+    AVLNode *q = p->left;
+    while (q->right != nullptr)
+    {
+        q = q->right;
+    }
+    K predKey = q->key;
+    E predAttr = q->attr;
+    p->key = predKey;
+    p->attr = predAttr;
+    E dummy;
+    bool subShorter = false;
+    remove(p->left, predKey, dummy, subShorter);
+
+    if (subShorter)
+    {
+        switch (p->bf)
+        {
+        case 0:
+            p->bf = 1;
+            shorter = false;
+            break;
+        case -1:
+            p->bf = 0;
+            shorter = true;
+            break;
+        case 1:
+            if (p->right->bf == 0)
+            {
+                RotateL(p);
+                shorter = false;
+            }
+            else if (p->right->bf == 1)
+            {
+                RotateL(p);
+                shorter = true;
+            }
+            else
+            {
+                RotateRL(p);
+                shorter = true;
+            }
+            break;
+        }
+    }
+    else
+    {
+        shorter = false;
+    }
+    return true;
+}
+template <typename K, typename E>
+int AVLTree<K, E>::height(const AVLNode *p) const
+{
+    if (p == nullptr)
+    {
+        return 0;
+    }
+    int l = height(p->left);
+    int r = height(p->right);
+    return l > r ? l + 1 : r + 1;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::check(const AVLNode *p) const
+{
+    if (p == nullptr)
+    {
+        return true;
+    }
+    int l = height(p->left), r = height(p->right);
+    return p->bf == r - l && p->bf >= -1 && p->bf <= 1 && check(p->left) && check(p->right);
+}
+template <typename K, typename E>
+typename AVLTree<K, E>::AVLNode *AVLTree<K, E>::copy(const AVLNode *p) const
+{
+    if (p == nullptr)
+    {
+        return nullptr;
+    }
+    AVLNode *node = new (std::nothrow) AVLNode(p->key, p->attr, p->bf);
+    if (node == nullptr)
+    {
+        std::cerr << "malloc memory failed for AVLTree.node" << std::endl;
+        exit(1);
+    }
+    node->left = copy(p->left);
+    node->right = copy(p->right);
+    return node;
+}
+template <typename K, typename E>
+void AVLTree<K, E>::destroy(AVLNode *&p)
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    destroy(p->left);
+    destroy(p->right);
+    delete p;
+    p = nullptr;
+    return;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::getAttr(AVLNode *p, const K &k, E &e) const
+{
+    AVLNode *q = p;
+    while (q != nullptr)
+    {
+        if (q->key < k)
+        {
+            q = q->right;
+        }
+        else if (q->key > k)
+        {
+            q = q->left;
+        }
+        else
+        {
+            break;
+        }
+    }
+    if (q == nullptr)
+    {
+        return false;
+    }
+    e = q->attr;
+    return true;
+}
+template <typename K, typename E>
+void AVLTree<K, E>::inOrder(AVLNode *p) const
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    inOrder(p->left);
+    std::cout << p->key << " ";
+    inOrder(p->right);
+}
+template <typename K, typename E>
+void AVLTree<K, E>::printTree(AVLNode *p, int depth) const
+{
+    if (p == nullptr)
+    {
+        return;
+    }
+    printTree(p->right, depth + 1);
+    for (int i = 0; i < depth; ++i)
+    {
+        std::cout << "    ";
+    }
+    std::cout << p->key << "(" << p->bf << ")" << std::endl;
+    printTree(p->left, depth + 1);
+}
+template <typename K, typename E>
+AVLTree<K, E>::AVLTree()
+{
+    root = nullptr;
+    n = 0;
+}
+template <typename K, typename E>
+AVLTree<K, E>::AVLTree(const AVLTree<K, E> &R)
+{
+    root = copy(R.root);
+    n = R.n;
+}
+template <typename K, typename E>
+AVLTree<K, E>::~AVLTree()
+{
+    destroy(root);
+}
+template <typename K, typename E>
+AVLTree<K, E> &AVLTree<K, E>::operator=(const AVLTree<K, E> &R)
+{
+    if (this == &R)
+    {
+        return *this;
+    }
+    destroy(root);
+    root = copy(R.root);
+    n = R.n;
+    return *this;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::Insert(const K &k, const E &e)
+{
+    bool taller = false;
+    bool result = insert(root, k, e, taller);
+    n += result ? 1 : 0;
+    return result;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::Remove(const K &k, E &e)
+{
+    bool shorter = false;
+    bool result = remove(root, k, e, shorter);
+    n -= result ? 1 : 0;
+    return result;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::getAttr(const K &k, E &e) const
+{
+    return getAttr(root, k, e);
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::IsEmpty() const
+{
+    return root == nullptr;
+}
+template <typename K, typename E>
+int AVLTree<K, E>::Length() const
+{
+    return n;
+}
+template <typename K, typename E>
+int AVLTree<K, E>::Height() const
+{
+    return height(root);
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::CheckAVL() const
+{
+    return check(root);
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::Min(K &k, E &e) const
+{
+    if (IsEmpty())
+    {
+        return false;
+    }
+    AVLNode *p = root;
+    while (p->left != nullptr)
+    {
+        p = p->left;
+    }
+    k = p->key;
+    e = p->attr;
+    return true;
+}
+template <typename K, typename E>
+bool AVLTree<K, E>::Max(K &k, E &e) const
+{
+    if (IsEmpty())
+    {
+        return false;
+    }
+    AVLNode *p = root;
+    while (p->right != nullptr)
+    {
+        p = p->right;
+    }
+    k = p->key;
+    e = p->attr;
+    return true;
+}
+template <typename K, typename E>
+void AVLTree<K, E>::InOrder() const
+{
+    inOrder(root);
+}
+template <typename K, typename E>
+void AVLTree<K, E>::print() const
+{
+    printTree(root, 0);
+}
+template <typename K, typename E>
+void AVLTree<K, E>::makeEmpty()
 {
     destroy(root);
     root = nullptr;

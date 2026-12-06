@@ -51,6 +51,7 @@ If you want to use all ds and algo:
 28. HashTable
 29. ChainedHash
 30. BST
+31. AVLTree
  
 ## The Algorithms supported now (2026-10-10):
 - String
