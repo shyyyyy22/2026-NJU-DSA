@@ -1091,6 +1091,58 @@ public:
     void print() const;
     void makeEmpty();
 };
+template <typename T, typename E>
+class Graph
+{
+protected:
+    int maxVertices, numVertices, numEdges;
+    bool directed;
+    E noEdge;
+
+    virtual int getVertexPos(const T &v) const = 0;
+
+public:
+    Graph(E noedge, int sz = 64, bool dir = false);
+    virtual ~Graph() = default;
+    E NoEdge() const;
+    bool GraphEmpty() const;
+    int NumberOfVertices() const;
+    int NumberOfEdges() const;
+    virtual bool getValue(int i, T &x) const = 0;
+    virtual bool getWeight(int v1, int v2, E &w) const = 0;
+    virtual int getFirstNeighbor(int v) const = 0;
+    virtual int getNextNeighbor(int v, int w) const = 0;
+    virtual bool InsertVertex(const T &vertex) = 0;
+    virtual bool InsertEdge(int v1, int v2, const E &edge) = 0;
+};
+template <typename T, typename E>
+class Graphmtx : public Graph<T, E>
+{
+    using Graph<T, E>::maxVertices;
+    using Graph<T, E>::numVertices;
+    using Graph<T, E>::numEdges;
+    using Graph<T, E>::directed;
+    using Graph<T, E>::noEdge;
+
+private:
+    T *VerticesList;
+    E **Edge;
+    int getVertexPos(const T &v) const override;
+
+public:
+    Graphmtx(E noedge, int sz = 64, bool dir = false);
+    ~Graphmtx() override;
+    Graphmtx(const Graphmtx<T, E> &R);
+    Graphmtx<T, E> &operator=(const Graphmtx<T, E> &R);
+
+    bool getValue(int i, T &x) const override;
+    bool getWeight(int v1, int v2, E &w) const override;
+    int getFirstNeighbor(int v) const override;
+    int getNextNeighbor(int v, int w) const override;
+    bool InsertVertex(const T &vertex) override;
+    bool InsertEdge(int v1, int v2, const E &edge) override;
+};
+
 #ifdef DS_IMPLEMENTATION
 #define DS_SEQLIST_IMPLEMENTATION
 #define DS_SINGLYLINKEDLIST_IMPLEMENTATION
@@ -1123,6 +1175,8 @@ public:
 #define DS_CHAINEDHASH_IMPLEMENTATION
 #define DS_BST_IMPLEMENTATION
 #define DS_AVLTREE_IMPLEMENTATION
+#define DS_GRAPH_IMPLEMENTATION
+#define DS_GRAPHMTX_IMPLEMENTATION
 #endif
 
 #ifdef DS_BINARYTREE_IMPLEMENTATION
@@ -1134,6 +1188,9 @@ public:
 #endif
 #ifdef DS_HUFFMANTREE_IMPLEMENTATION
 #define DS_MINHEAP_IMPLEMENTATIOn
+#endif
+#ifdef DS_GRAPHMTX_IMPLEMENTATION
+#define DS_GRAPH_IMPLEMENTATION
 #endif
 
 #ifdef DS_SEQLIST_IMPLEMENTATION
@@ -7825,6 +7882,267 @@ void AVLTree<K, E>::makeEmpty()
     destroy(root);
     root = nullptr;
     n = 0;
+}
+#endif
+#ifdef DS_GRAPH_IMPLEMENTATION
+template <typename T, typename E>
+Graph<T, E>::Graph(E noedge, int sz, bool dir)
+{
+    maxVertices = sz;
+    numVertices = 0;
+    numEdges = 0;
+    directed = dir;
+    noEdge = noedge;
+}
+template <typename T, typename E>
+E Graph<T, E>::NoEdge() const
+{
+    return noEdge;
+}
+template <typename T, typename E>
+bool Graph<T, E>::GraphEmpty() const
+{
+    return numVertices == 0;
+}
+template <typename T, typename E>
+int Graph<T, E>::NumberOfVertices() const
+{
+    return numVertices;
+}
+template <typename T, typename E>
+int Graph<T, E>::NumberOfEdges() const
+{
+    return numEdges;
+}
+#endif
+#ifdef DS_GRAPHMTX_IMPLEMENTATION
+template <typename T, typename E>
+int Graphmtx<T, E>::getVertexPos(const T &v) const
+{
+    for (int i = 0; i < numVertices; ++i)
+    {
+        if (VerticesList[i] == v)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+template <typename T, typename E>
+Graphmtx<T, E>::Graphmtx(E noedge, int sz, bool dir) : Graph<T, E>(noedge, sz, dir)
+{
+    VerticesList = new (std::nothrow) T[sz];
+    Edge = new (std::nothrow) E *[sz];
+    if (VerticesList == nullptr || Edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphmtx.VerticesList or Edge" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < sz; ++i)
+    {
+        Edge[i] = new (std::nothrow) E[sz];
+        if (Edge[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphmtx.edge[i]" << std::endl;
+            exit(1);
+        }
+    }
+    for (int i = 0; i < sz; ++i)
+    {
+        for (int j = 0; j < sz; ++j)
+        {
+            Edge[i][j] = i == j ? 0 : noedge;
+        }
+    }
+}
+template <typename T, typename E>
+Graphmtx<T, E>::~Graphmtx()
+{
+    delete[] VerticesList;
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        delete[] Edge[i];
+    }
+    delete[] Edge;
+}
+template <typename T, typename E>
+Graphmtx<T, E>::Graphmtx(const Graphmtx<T, E> &R) : Graph<T, E>(R)
+{
+    VerticesList = new (std::nothrow) T[maxVertices];
+    Edge = new (std::nothrow) E *[maxVertices];
+    if (VerticesList == nullptr || Edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphmtx.VerticesList or Edge" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        if (i < numVertices)
+        {
+            VerticesList[i] = R.VerticesList[i];
+        }
+        Edge[i] = new (std::nothrow) E[maxVertices];
+        if (Edge[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphmtx.edge[i]" << std::endl;
+            exit(1);
+        }
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        for (int j = 0; j < maxVertices; ++j)
+        {
+            Edge[i][j] = R.Edge[i][j];
+        }
+    }
+}
+template <typename T, typename E>
+Graphmtx<T, E> &Graphmtx<T, E>::operator=(const Graphmtx<T, E> &R)
+{
+    if (this == &R)
+    {
+        return *this;
+    }
+    delete[] VerticesList;
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        delete[] Edge[i];
+    }
+    delete[] Edge;
+
+    maxVertices = R.maxVertices;
+    numVertices = R.numVertices;
+    numEdges = R.numEdges;
+    directed = R.directed;
+    noEdge = R.noEdge;
+
+    VerticesList = new (std::nothrow) T[maxVertices];
+    Edge = new (std::nothrow) E *[maxVertices];
+    if (VerticesList == nullptr || Edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphmtx.VerticesList or Edge" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        if (i < numVertices)
+        {
+            VerticesList[i] = R.VerticesList[i];
+        }
+        Edge[i] = new (std::nothrow) E[maxVertices];
+        if (Edge[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphmtx.edge[i]" << std::endl;
+            exit(1);
+        }
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        for (int j = 0; j < maxVertices; ++j)
+        {
+            Edge[i][j] = R.Edge[i][j];
+        }
+    }
+    return *this;
+}
+template <typename T, typename E>
+bool Graphmtx<T, E>::getValue(int i, T &x) const
+{
+    if (i < 0 || i >= numVertices)
+    {
+        std::cout << i << " is out of range, getValue() failed" << std::endl;
+        return false;
+    }
+    x = VerticesList[i];
+    return true;
+}
+template <typename T, typename E>
+bool Graphmtx<T, E>::getWeight(int v1, int v2, E &w) const
+{
+    if (v1 < 0 || v1 >= numVertices || v2 < 0 || v2 >= numVertices)
+    {
+        std::cout << v1 << " or " << v2 << " is out of range, getWeight() failed" << std::endl;
+        return false;
+    }
+    w = Edge[v1][v2];
+    return true;
+}
+template <typename T, typename E>
+int Graphmtx<T, E>::getFirstNeighbor(int v) const
+{
+    if (v < 0 || v >= numVertices)
+    {
+        std::cout << v << " is out of range, getFirstNeighbor() failed" << std::endl;
+        return -1;
+    }
+    for (int i = 0; i < numVertices; ++i)
+    {
+        if (i != v && Edge[v][i] != noEdge)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+template <typename T, typename E>
+int Graphmtx<T, E>::getNextNeighbor(int v, int w) const
+{
+    if (v < 0 || v >= numVertices || w < 0 || w >= numVertices)
+    {
+        std::cout << v << " or " << w << " is out of range, getNextNeighbor() failed" << std::endl;
+        return -1;
+    }
+    for (int i = w + 1; i < numVertices; ++i)
+    {
+        if (i != v && Edge[v][i] != noEdge)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+template <typename T, typename E>
+bool Graphmtx<T, E>::InsertVertex(const T &vertex)
+{
+    if (numVertices == maxVertices)
+    {
+        std::cout << "Graph is full, InsertVertex() failed" << std::endl;
+        return false;
+    }
+    int pos = getVertexPos(vertex);
+    if (pos != -1)
+    {
+        std::cout << "The vertex is already in Graph, InsertVertex() failed" << std::endl;
+        return false;
+    }
+    VerticesList[numVertices++] = vertex;
+    return true;
+}
+template <typename T, typename E>
+bool Graphmtx<T, E>::InsertEdge(int v1, int v2, const E &edge)
+{
+    if (v1 < 0 || v1 >= numVertices || v2 < 0 || v2 >= numVertices)
+    {
+        std::cout << v1 << " or " << v2 << " is out of range, InsertEdge() failed" << std::endl;
+        return false;
+    }
+    if (v1 == v2 || edge == noEdge)
+    {
+        std::cout << "invalid edge, InsertEdge() failed" << std::endl;
+        return false;
+    }
+    if (Edge[v1][v2] != noEdge)
+    {
+        std::cout << "There is an edge between " << v1 << " and " << v2 << ", InsertEdge() failed" << std::endl;
+        return false;
+    }
+    Edge[v1][v2] = edge;
+    if (directed == false)
+    {
+        Edge[v2][v1] = edge;
+    }
+    numEdges++;
+    return true;
 }
 #endif
 #endif // DATASTRUCTURE
