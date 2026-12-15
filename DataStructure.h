@@ -2,7 +2,6 @@
 #define DATASTRUCTURE
 #include <iostream>
 #include <algorithm>
-#include "Algorithms.h"
 template <typename T>
 class LinearList
 {
@@ -1142,6 +1141,8 @@ public:
     bool InsertVertex(const T &vertex) override;
     bool InsertEdge(int v1, int v2, const E &edge) override;
 };
+
+#include "Algorithms.h"
 
 #ifdef DS_IMPLEMENTATION
 #define DS_SEQLIST_IMPLEMENTATION

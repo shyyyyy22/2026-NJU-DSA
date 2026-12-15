@@ -15,7 +15,6 @@ If you want to use all ds and algo:
 ```cpp
 #define DS_IMPLEMENTATION
 #define ALGO_IMPLEMENTATION
-#include "Algorithms.h" // Must be included before DataStructure.h
 #include "DataStructure.h"
 ```
 
@@ -59,3 +58,6 @@ If you want to use all ds and algo:
 - String
 1. BF
 2. KMP
+3. DFS
+4. BFS
+5. Components
