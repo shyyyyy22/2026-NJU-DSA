@@ -1141,6 +1141,33 @@ public:
     bool InsertVertex(const T &vertex) override;
     bool InsertEdge(int v1, int v2, const E &edge) override;
 };
+template <typename E>
+struct MSTEdgeNode
+{
+    int u, v;
+    E key;
+    MSTEdgeNode() : u(0), v(0), key() {};
+    MSTEdgeNode(int _u, int _v, E k) : u(_u), v(_v), key(k) {};
+};
+template <typename E>
+class MinSpanTree
+{
+private:
+    MSTEdgeNode<E> *edge;
+    int maxSize;
+    int n;
+
+public:
+    MinSpanTree(int sz = 64);
+    ~MinSpanTree();
+    MinSpanTree(const MinSpanTree<E> &R);
+    MinSpanTree<E> &operator=(const MinSpanTree<E> &R);
+
+    bool Insert(const MSTEdgeNode<E> &item);
+    int Length() const;
+    bool getNode(int i, MSTEdgeNode<E> &out) const;
+    void MakeEmpty();
+};
 
 #include "Algorithms.h"
 
@@ -1178,6 +1205,7 @@ public:
 #define DS_AVLTREE_IMPLEMENTATION
 #define DS_GRAPH_IMPLEMENTATION
 #define DS_GRAPHMTX_IMPLEMENTATION
+#define DS_MINSPANTREE_IMPLEMENTATION
 #endif
 
 #ifdef DS_BINARYTREE_IMPLEMENTATION
@@ -8144,6 +8172,95 @@ bool Graphmtx<T, E>::InsertEdge(int v1, int v2, const E &edge)
     }
     numEdges++;
     return true;
+}
+#endif
+#ifdef DS_MINSPANTREE_IMPLEMENTATION
+template <typename E>
+MinSpanTree<E>::MinSpanTree(int sz)
+{
+    maxSize = sz;
+    edge = new (std::nothrow) MSTEdgeNode<E>[sz];
+    if (edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for MinSpanTree.edge" << std::endl;
+        exit(1);
+    }
+    n = 0;
+}
+template <typename E>
+MinSpanTree<E>::~MinSpanTree()
+{
+    delete[] edge;
+}
+template <typename E>
+MinSpanTree<E>::MinSpanTree(const MinSpanTree<E> &R)
+{
+    maxSize = R.maxSize;
+    n = R.n;
+    edge = new (std::nothrow) MSTEdgeNode<E>[maxSize];
+    if (edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for MinSpanTree.edge" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        edge[i] = R.edge[i];
+    }
+}
+template <typename E>
+MinSpanTree<E> &MinSpanTree<E>::operator=(const MinSpanTree<E> &R)
+{
+    if (this == &R)
+    {
+        return *this;
+    }
+    delete[] edge;
+    maxSize = R.maxSize;
+    n = R.n;
+    edge = new (std::nothrow) MSTEdgeNode<E>[maxSize];
+    if (edge == nullptr)
+    {
+        std::cerr << "malloc memory failed for MinSpanTree.edge" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        edge[i] = R.edge[i];
+    }
+    return *this;
+}
+template <typename E>
+bool MinSpanTree<E>::Insert(const MSTEdgeNode<E> &item)
+{
+    if (n == maxSize)
+    {
+        std::cout << "MinSpanTree is full, Insert() failed" << std::endl;
+        return false;
+    }
+    edge[n++] = item;
+    return true;
+}
+template <typename E>
+int MinSpanTree<E>::Length() const
+{
+    return n;
+}
+template <typename E>
+bool MinSpanTree<E>::getNode(int i, MSTEdgeNode<E> &out) const
+{
+    if (i < 0 || i >= n)
+    {
+        std::cout << i << " is out of range, getNode() failed" << std::endl;
+        return false;
+    }
+    out = edge[i];
+    return true;
+}
+template <typename E>
+void MinSpanTree<E>::MakeEmpty()
+{
+    n = 0;
 }
 #endif
 #endif // DATASTRUCTURE
