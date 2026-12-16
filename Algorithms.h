@@ -29,12 +29,42 @@ template <typename T, typename E>
 bool Floyd(Graph<T, E> &G, E *dist[], int *path[]);
 template <typename T, typename E>
 bool CriticalPath(Graph<T, E> &G, E ve[], E vl[], E &length);
+// Sort
+template <typename T>
+void InsertSort(T arr[], int left, int right);
+template <typename T>
+void BinaryInsertSort(T arr[], int left, int right);
+template <typename T>
+void ShellSort(T arr[], int left, int right);
+template <typename T>
+void BubbleSort(T arr[], int left, int right);
+template <typename T>
+int Partition(T arr[], int low, int high);
+template <typename T>
+void QuickSort(T arr[], int left, int right);
+template <typename T>
+void SelectSort(T arr[], int left, int right);
+template <typename T>
+void siftDown(T arr[], int start, int m);
+template <typename T>
+void HeapSort(T arr[], int n);
+template <typename T>
+void TournamentSort(T arr[], int n);
+template <typename T>
+void Merge(T src[], T dst[], int left, int mid, int right);
+template <typename T>
+void MergePass(T src[], T dst[], int n, int len);
+template <typename T>
+void MergeSort(T arr[], int n);
+template <typename T>
+void MergeSortRec(T arr[], T temp[], int left, int right);
 
 #include "DataStructure.h"
 
 #ifdef ALGO_IMPLEMENTATION
 #define ALGO_STRING_IMPLEMENTATION
 #define ALGO_GRAPH_IMPLEMENTATION
+#define ALGO_SORT_IMPLEMENTATION
 #endif
 
 #ifdef ALGO_STRING_IMPLEMENTATION
@@ -682,6 +712,381 @@ bool CriticalPath(Graph<T, E> &G, E ve[], E vl[], E &length)
     }
     delete[] order;
     return true;
+}
+#endif
+#ifdef ALGO_SORT_IMPLEMENTATION
+template <typename T>
+void InsertSort(T arr[], int left, int right)
+{
+    for (int i = left + 1; i <= right; ++i)
+    {
+        if (arr[i - 1] < arr[i])
+        {
+            continue;
+        }
+        T temp = arr[i];
+        int j = i - 1;
+        while (j >= left && temp < arr[j])
+        {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = temp;
+    }
+}
+template <typename T>
+void BinaryInsertSort(T arr[], int left, int right)
+{
+    for (int i = left + 1; i <= right; ++i)
+    {
+        if (arr[i - 1] < arr[i])
+        {
+            continue;
+        }
+        T temp = arr[i];
+        int low = left, high = i - 1, mid = (low + high) / 2;
+        while (low <= high)
+        {
+            if (temp < arr[mid])
+            {
+                high = mid - 1;
+            }
+            else
+            {
+                low = mid + 1;
+            }
+            mid = (low + high) / 2;
+        }
+        for (int k = i - 1; k >= low; --k)
+        {
+            arr[k + 1] = arr[k];
+        }
+        arr[low] = temp;
+    }
+}
+template <typename T>
+void ShellSort(T arr[], int left, int right)
+{
+    if (left >= right)
+    {
+        return;
+    }
+    int gap = right - left + 1;
+    do
+    {
+        gap /= 2;
+        for (int i = left + gap; i <= right; i++)
+        {
+            if (arr[i - gap] < arr[i])
+            {
+                continue;
+            }
+            T temp = arr[i];
+            int j = i - gap;
+            while (j >= left && temp < arr[j])
+            {
+                arr[j + gap] = arr[j];
+                j -= gap;
+            }
+            arr[j + gap] = temp;
+        }
+    } while (gap > 1);
+}
+template <typename T>
+void BubbleSort(T arr[], int left, int right)
+{
+    int times = right - left;
+    bool change = false;
+    for (int i = 0; i < times; ++i)
+    {
+        change = false;
+        for (int j = left; j < right - i; ++j)
+        {
+            if (arr[j + 1] < arr[j])
+            {
+                change = true;
+                T temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+        if (!change)
+        {
+            break;
+        }
+    }
+}
+template <typename T>
+int Partition(T arr[], int low, int high)
+{
+    T pivot = arr[low];
+    int pivotpos = low;
+    for (int i = low + 1; i <= high; i++)
+    {
+        if (arr[i] < pivot)
+        {
+            pivotpos++;
+            if (pivotpos != i)
+            {
+                T temp = arr[pivotpos];
+                arr[pivotpos] = arr[i];
+                arr[i] = temp;
+            }
+        }
+    }
+    T temp = arr[pivotpos];
+    arr[pivotpos] = arr[low];
+    arr[low] = temp;
+    return pivotpos;
+}
+template <typename T>
+void QuickSort(T arr[], int left, int right)
+{
+    if (left >= right)
+    {
+        return;
+    }
+    int pos = Partition(arr, left, right);
+    QuickSort(arr, left, pos - 1);
+    QuickSort(arr, pos + 1, right);
+}
+template <typename T>
+void SelectSort(T arr[], int left, int right)
+{
+    for (int i = left; i <= right; ++i)
+    {
+        int k = i;
+        for (int j = i + 1; j <= right; ++j)
+        {
+            if (arr[j] < arr[k])
+            {
+                k = j;
+            }
+        }
+        if (k != i)
+        {
+            T temp = arr[i];
+            arr[i] = arr[k];
+            arr[k] = temp;
+        }
+    }
+}
+template <typename T>
+void siftDown(T arr[], int start, int m)
+{
+    int i = start, j = 2 * i + 1;
+    T temp = arr[i];
+    while (j <= m)
+    {
+        if (j < m && arr[j] < arr[j + 1])
+        {
+            j++;
+        }
+        if (temp < arr[j])
+        {
+            arr[i] = arr[j];
+            i = j;
+            j = 2 * i + 1;
+        }
+        else
+        {
+            break;
+        }
+    }
+    arr[i] = temp;
+}
+template <typename T>
+void HeapSort(T arr[], int n)
+{
+    if (n <= 1)
+    {
+        return;
+    }
+    for (int i = (n - 2) / 2; i >= 0; i--)
+    {
+        siftDown(arr, i, n - 1);
+    }
+    for (int i = n - 1; i >= 1; --i)
+    {
+        T temp = arr[i];
+        arr[i] = arr[0];
+        arr[0] = temp;
+        siftDown(arr, 0, i - 1);
+    }
+}
+template <typename T>
+void TournamentSort(T arr[], int n)
+{
+    if (n <= 1)
+    {
+        return;
+    }
+    int base = 1;
+    while (base < n)
+    {
+        base *= 2;
+    }
+    int *tree = new (std::nothrow) int[2 * base];
+    if (tree == nullptr)
+    {
+        std::cerr << "malloc memory failed for TournamentSort.tree" << std::endl;
+        exit(1);
+    }
+    T *out = new (std::nothrow) T[n];
+    if (out == nullptr)
+    {
+        std::cerr << "malloc memory failed for TournamentSort.out" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < base; ++i)
+    {
+        if (i < n)
+        {
+            tree[i + base] = i;
+        }
+        else
+        {
+            tree[i + base] = -1;
+        }
+    }
+    for (int node = base - 1; node >= 1; node--)
+    {
+        int l = tree[node * 2], r = tree[node * 2 + 1];
+        if (r == -1)
+        {
+            tree[node] = l;
+        }
+        else if (l == -1)
+        {
+            tree[node] = r;
+        }
+        else if (arr[r] < arr[l])
+        {
+            tree[node] = r;
+        }
+        else
+        {
+            tree[node] = l;
+        }
+    }
+    for (int k = 0; k < n; ++k)
+    {
+        int idx = tree[1];
+        out[k] = arr[idx];
+        tree[base + idx] = -1;
+        int node = (base + idx) / 2;
+        while (node >= 1)
+        {
+            int l = tree[node * 2], r = tree[node * 2 + 1];
+            if (r == -1)
+            {
+                tree[node] = l;
+            }
+            else if (l == -1)
+            {
+                tree[node] = r;
+            }
+            else if (arr[r] < arr[l])
+            {
+                tree[node] = r;
+            }
+            else
+            {
+                tree[node] = l;
+            }
+            node = node / 2;
+        }
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        arr[i] = out[i];
+    }
+    delete[] tree;
+    delete[] out;
+}
+template <typename T>
+void Merge(T src[], T dst[], int left, int mid, int right)
+{
+    int i = left, j = mid + 1, k = left;
+    while (i <= mid && j <= right)
+    {
+        if (src[j] < src[i])
+        {
+            dst[k++] = src[j++];
+        }
+        else
+        {
+            dst[k++] = src[i++];
+        }
+    }
+    while (i <= mid)
+    {
+        dst[k++] = src[i++];
+    }
+    while (j <= right)
+    {
+        dst[k++] = src[j++];
+    }
+}
+template <typename T>
+void MergePass(T src[], T dst[], int n, int len)
+{
+    int i = 0;
+    while (i + 2 * len <= n)
+    {
+        Merge(src, dst, i, i + len - 1, i + 2 * len - 1);
+        i += 2 * len;
+    }
+    if (i + len < n)
+    {
+        Merge(src, dst, i, i + len - 1, n - 1);
+    }
+    else
+    {
+        for (int j = i; j < n; ++j)
+        {
+            dst[j] = src[j];
+        }
+    }
+}
+template <typename T>
+void MergeSort(T arr[], int n)
+{
+    if (n <= 1)
+    {
+        return;
+    }
+    T *temp = new (std::nothrow) T[n];
+    if (temp == nullptr)
+    {
+        std::cerr << "malloc memory failed for MergeSort.temp" << std::endl;
+        exit(1);
+    }
+    int len = 1;
+    while (len < n)
+    {
+        MergePass(arr, temp, n, len);
+        len *= 2;
+        MergePass(temp, arr, n, len);
+        len *= 2;
+    }
+    delete[] temp;
+}
+template <typename T>
+void MergeSortRec(T arr[], T temp[], int left, int right)
+{
+    if (left >= right)
+    {
+        return;
+    }
+    int mid = (left + right) / 2;
+    MergeSortRec(arr, temp, left, mid);
+    MergeSortRec(arr, temp, mid + 1, right);
+    Merge(arr, temp, left, mid, right);
+    for (int i = left; i <= right; ++i)
+    {
+        arr[i] = temp[i];
+    }
 }
 #endif
 #endif // ALGORITHMS

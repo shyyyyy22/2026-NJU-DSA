@@ -69,3 +69,13 @@ If you want to use all ds and algo:
 9. Dijkstra
 10. Floyd
 11. CriticalPath
+12. InsertSort
+13. BinaryInsertSort
+14. Shellsort
+15. BubbleSort
+16. QuickSort
+17. SelectSort
+18. HeapSort
+19. TournamentSort
+20. MergeSort
+21. MergeSortRec
