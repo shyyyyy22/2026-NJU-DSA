@@ -27,6 +27,8 @@ template <typename T, typename E>
 bool Dijkstra(Graph<T, E> &G, int v0, E dist[], int path[]);
 template <typename T, typename E>
 bool Floyd(Graph<T, E> &G, E *dist[], int *path[]);
+template <typename T, typename E>
+bool CriticalPath(Graph<T, E> &G, E ve[], E vl[], E &length);
 
 #include "DataStructure.h"
 
@@ -609,6 +611,76 @@ bool Floyd(Graph<T, E> &G, E *dist[], int *path[])
             return false;
         }
     }
+    return true;
+}
+template <typename T, typename E>
+bool CriticalPath(Graph<T, E> &G, E ve[], E vl[], E &length)
+{
+    int n = G.NumberOfVertices();
+    if (n == 0)
+    {
+        length = E();
+        return true;
+    }
+    int *order = new (std::nothrow) int[n];
+    if (order == nullptr)
+    {
+        std::cerr << "malloc memory failed for CriticalPath.order" << std::endl;
+        exit(1);
+    }
+    bool re = TopologicalSort(G, order);
+    if (re == false)
+    {
+        delete[] order;
+        return false;
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        ve[i] = E();
+    }
+    for (int idx = 0; idx < n; ++idx)
+    {
+        int u = order[idx];
+        int v = G.getFirstNeighbor(u);
+        E w;
+        while (v != -1)
+        {
+            G.getWeight(u, v, w);
+            if (ve[u] + w > ve[v])
+            {
+                ve[v] = ve[u] + w;
+            }
+            v = G.getNextNeighbor(u, v);
+        }
+    }
+    length = ve[0];
+    for (int i = 0; i < n; ++i)
+    {
+        if (ve[i] > length)
+        {
+            length = ve[i];
+        }
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        vl[i] = length;
+    }
+    for (int idx = n - 1; idx >= 0; --idx)
+    {
+        int u = order[idx];
+        int v = G.getFirstNeighbor(u);
+        E w;
+        while (v != -1)
+        {
+            G.getWeight(u, v, w);
+            if (vl[v] - w < vl[u])
+            {
+                vl[u] = vl[v] - w;
+            }
+            v = G.getNextNeighbor(u, v);
+        }
+    }
+    delete[] order;
     return true;
 }
 #endif

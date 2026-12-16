@@ -1141,6 +1141,45 @@ public:
     bool InsertVertex(const T &vertex) override;
     bool InsertEdge(int v1, int v2, const E &edge) override;
 };
+template <typename T, typename E>
+class Graphlnk : public Graph<T, E>
+{
+    using Graph<T, E>::maxVertices;
+    using Graph<T, E>::numVertices;
+    using Graph<T, E>::numEdges;
+    using Graph<T, E>::directed;
+    using Graph<T, E>::noEdge;
+
+private:
+    typedef struct EdgeNode
+    {
+        int adjvex;
+        E weight;
+        EdgeNode *next;
+
+        EdgeNode() : adjvex(-1), weight(E()), next(nullptr) {};
+        EdgeNode(int v, E w) : adjvex(v), weight(w), next(nullptr) {};
+    } EdgeNode;
+
+    T *VerticesList;
+    EdgeNode **head;
+
+    int getVertexPos(const T &v) const override;
+
+public:
+    Graphlnk(E noedge, int sz = 64, bool dir = false);
+    ~Graphlnk() override;
+    Graphlnk(const Graphlnk<T, E> &R);
+    Graphlnk<T, E> &operator=(const Graphlnk<T, E> &R);
+
+    bool getValue(int i, T &x) const override;
+    bool getWeight(int v1, int v2, E &w) const override;
+    int getFirstNeighbor(int v) const override;
+    int getNextNeighbor(int v, int w) const override;
+    bool InsertVertex(const T &vertex) override;
+    bool InsertEdge(int v1, int v2, const E &edge) override;
+};
+
 template <typename E>
 struct MSTEdgeNode
 {
@@ -1205,6 +1244,7 @@ public:
 #define DS_AVLTREE_IMPLEMENTATION
 #define DS_GRAPH_IMPLEMENTATION
 #define DS_GRAPHMTX_IMPLEMENTATION
+#define DS_GRAPHLNK_IMPLEMENTATION
 #define DS_MINSPANTREE_IMPLEMENTATION
 #endif
 
@@ -1219,6 +1259,9 @@ public:
 #define DS_MINHEAP_IMPLEMENTATIOn
 #endif
 #ifdef DS_GRAPHMTX_IMPLEMENTATION
+#define DS_GRAPH_IMPLEMENTATION
+#endif
+#ifdef DS_GRAPHLNK_IMPLEMENTATION
 #define DS_GRAPH_IMPLEMENTATION
 #endif
 
@@ -8169,6 +8212,311 @@ bool Graphmtx<T, E>::InsertEdge(int v1, int v2, const E &edge)
     if (directed == false)
     {
         Edge[v2][v1] = edge;
+    }
+    numEdges++;
+    return true;
+}
+#endif
+#ifdef DS_GRAPHLNK_IMPLEMENTATION
+template <typename T, typename E>
+int Graphlnk<T, E>::getVertexPos(const T &v) const
+{
+    for (int i = 0; i < numVertices; ++i)
+    {
+        if (VerticesList[i] == v)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+template <typename T, typename E>
+Graphlnk<T, E>::Graphlnk(E noedge, int sz, bool dir) : Graph<T, E>(noedge, sz, dir)
+{
+    VerticesList = new (std::nothrow) T[maxVertices];
+    head = new (std::nothrow) EdgeNode *[maxVertices];
+    if (VerticesList == nullptr || head == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphlnk.verticesList or head" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        head[i] = new (std::nothrow) EdgeNode();
+        if (head[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphlnk.head[i]" << std::endl;
+            exit(1);
+        }
+    }
+}
+template <typename T, typename E>
+Graphlnk<T, E>::~Graphlnk()
+{
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        EdgeNode *p = head[i];
+        while (p != nullptr)
+        {
+            EdgeNode *del = p;
+            p = p->next;
+            delete del;
+        }
+    }
+
+    delete[] VerticesList;
+    delete[] head;
+}
+template <typename T, typename E>
+Graphlnk<T, E>::Graphlnk(const Graphlnk<T, E> &R) : Graph<T, E>(R)
+{
+    VerticesList = new (std::nothrow) T[maxVertices];
+    head = new (std::nothrow) EdgeNode *[maxVertices];
+    if (VerticesList == nullptr || head == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphlnk.verticesList or head" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        head[i] = new (std::nothrow) EdgeNode();
+        if (head[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphlnk.head[i]" << std::endl;
+            exit(1);
+        }
+    }
+    for (int i = 0; i < numVertices; ++i)
+    {
+        VerticesList[i] = R.VerticesList[i];
+        EdgeNode *p = R.head[i]->next;
+        EdgeNode *q = head[i];
+        while (p != nullptr)
+        {
+            q->next = new (std::nothrow) EdgeNode(p->adjvex, p->weight);
+            if (q->next == nullptr)
+            {
+                std::cerr << "malloc memory failed for Graphlnk.q->next" << std::endl;
+                exit(1);
+            }
+            q = q->next;
+            p = p->next;
+        }
+    }
+}
+template <typename T, typename E>
+Graphlnk<T, E> &Graphlnk<T, E>::operator=(const Graphlnk<T, E> &R)
+{
+    if (this == &R)
+    {
+        return *this;
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        EdgeNode *p = head[i];
+        while (p != nullptr)
+        {
+            EdgeNode *del = p;
+            p = p->next;
+            delete del;
+        }
+    }
+    delete[] VerticesList;
+    delete[] head;
+
+    maxVertices = R.maxVertices;
+    numEdges = R.numEdges;
+    numVertices = R.numVertices;
+    directed = R.directed;
+    noEdge = R.noEdge;
+
+    VerticesList = new (std::nothrow) T[maxVertices];
+    head = new (std::nothrow) EdgeNode *[maxVertices];
+    if (VerticesList == nullptr || head == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphlnk.verticesList or head" << std::endl;
+        exit(1);
+    }
+    for (int i = 0; i < maxVertices; ++i)
+    {
+        head[i] = new (std::nothrow) EdgeNode();
+        if (head[i] == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphlnk.head[i]" << std::endl;
+            exit(1);
+        }
+    }
+    for (int i = 0; i < numVertices; ++i)
+    {
+        VerticesList[i] = R.VerticesList[i];
+        EdgeNode *p = R.head[i]->next;
+        EdgeNode *q = head[i];
+        while (p != nullptr)
+        {
+            q->next = new (std::nothrow) EdgeNode(p->adjvex, p->weight);
+            if (q->next == nullptr)
+            {
+                std::cerr << "malloc memory failed for Graphlnk.q->next" << std::endl;
+                exit(1);
+            }
+            q = q->next;
+            p = p->next;
+        }
+    }
+    return *this;
+}
+template <typename T, typename E>
+bool Graphlnk<T, E>::getValue(int i, T &x) const
+{
+    if (i < 0 || i >= numVertices)
+    {
+        std::cout << i << " is out of range, getValue() failed" << std::endl;
+        return false;
+    }
+    x = VerticesList[i];
+    return true;
+}
+template <typename T, typename E>
+bool Graphlnk<T, E>::getWeight(int v1, int v2, E &w) const
+{
+    if (v1 < 0 || v1 >= numVertices || v2 < 0 || v2 >= numVertices)
+    {
+        std::cout << v1 << " or " << v2 << " is out of range, getWeight() failed" << std::endl;
+        return false;
+    }
+    if (v1 == v2)
+    {
+        w = E();
+        return true;
+    }
+    EdgeNode *p = head[v1]->next;
+    while (p != nullptr)
+    {
+        if (p->adjvex == v2)
+        {
+            w = p->weight;
+            return true;
+        }
+        p = p->next;
+    }
+    w = noEdge;
+    return true;
+}
+template <typename T, typename E>
+int Graphlnk<T, E>::getFirstNeighbor(int v) const
+{
+    if (v < 0 || v >= numVertices)
+    {
+        std::cout << v << " is out of range, getFirstNeighbor() failed" << std::endl;
+        return -1;
+    }
+    EdgeNode *p = head[v]->next;
+    return p ? p->adjvex : -1;
+}
+template <typename T, typename E>
+int Graphlnk<T, E>::getNextNeighbor(int v, int w) const
+{
+    if (v < 0 || v >= numVertices || w < 0 || w >= numVertices)
+    {
+        std::cout << v << " or " << w << " is out of range, getNextNeighbor() failed" << std::endl;
+        return -1;
+    }
+    int re = -1;
+    EdgeNode *p = head[v]->next;
+    while (p != nullptr)
+    {
+        if (p->adjvex <= w)
+        {
+            p = p->next;
+        }
+        else
+        {
+            re = p->adjvex;
+            break;
+        }
+    }
+    return re;
+}
+template <typename T, typename E>
+bool Graphlnk<T, E>::InsertVertex(const T &vertex)
+{
+    if (numVertices == maxVertices)
+    {
+        std::cout << "Graph is full, InsertVertex() failed" << std::endl;
+        return false;
+    }
+    int pos = getVertexPos(vertex);
+    if (pos != -1)
+    {
+        std::cout << "The vertex is already in Graph, InsertVertex() failed" << std::endl;
+        return false;
+    }
+    VerticesList[numVertices] = vertex;
+    numVertices++;
+    return true;
+}
+template <typename T, typename E>
+bool Graphlnk<T, E>::InsertEdge(int v1, int v2, const E &edge)
+{
+    if (v1 < 0 || v1 >= numVertices || v2 < 0 || v2 >= numVertices)
+    {
+        std::cout << v1 << " or " << v2 << " is out of range, InsertEdge() failed" << std::endl;
+        return false;
+    }
+    if (v1 == v2 || edge == noEdge)
+    {
+        std::cout << "invalid edge, InsertEdge() failed" << std::endl;
+        return false;
+    }
+    EdgeNode *p = head[v1]->next, *prev = head[v1];
+    while (p != nullptr)
+    {
+        if (p->adjvex < v2)
+        {
+            prev = p;
+            p = p->next;
+        }
+        else
+        {
+            break;
+        }
+    }
+    if (p != nullptr && p->adjvex == v2)
+    {
+        std::cout << "There is an edge between " << v1 << " and " << v2 << ", InsertEdge() failed" << std::endl;
+        return false;
+    }
+    EdgeNode *node = new (std::nothrow) EdgeNode(v2, edge);
+    if (node == nullptr)
+    {
+        std::cerr << "malloc memory failed for Graphlnk.node" << std::endl;
+        exit(1);
+    }
+    node->next = p;
+    prev->next = node;
+    if (directed == false)
+    {
+        p = head[v2]->next, prev = head[v2];
+        while (p != nullptr)
+        {
+            if (p->adjvex < v1)
+            {
+                prev = p;
+                p = p->next;
+            }
+            else
+            {
+                break;
+            }
+        }
+        node = new (std::nothrow) EdgeNode(v1, edge);
+        if (node == nullptr)
+        {
+            std::cerr << "malloc memory failed for Graphlnk.node" << std::endl;
+            exit(1);
+        }
+        node->next = p;
+        prev->next = node;
     }
     numEdges++;
     return true;

@@ -18,7 +18,7 @@ If you want to use all ds and algo:
 #include "DataStructure.h"
 ```
 
-## The DataStuuctures supported now (2026-12-15):
+## The DataStuuctures supported now (2026-12-16):
 
 1. SeqList
 2. SinglyLinkedList
@@ -53,9 +53,10 @@ If you want to use all ds and algo:
 31. AVLTree
 32. Graph
 33. Graphmtx
-34. MinSpanTree
+34. Graphlnk
+35. MinSpanTree
  
-## The Algorithms supported now (2026-12-15):
+## The Algorithms supported now (2026-12-16):
 - String
 1. BF
 2. KMP
@@ -67,3 +68,4 @@ If you want to use all ds and algo:
 8. Prim
 9. Dijkstra
 10. Floyd
+11. CriticalPath
